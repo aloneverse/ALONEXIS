@@ -1,3 +1,4 @@
+
 name: Build ALONEXIS APK
 
 on:
@@ -24,7 +25,7 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Find or Unzip Project & Build Debug APK
+      - name: Prepare Project & Build Debug APK
         run: |
           if [ -z "$(find . -maxdepth 3 -name 'settings.gradle*' -print -quit)" ]; then
             ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' -print -quit)
@@ -36,13 +37,13 @@ jobs:
 
           SETTINGS_FILE=$(find . -maxdepth 4 -name 'settings.gradle*' -print -quit)
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: Project files ya ZIP repo mein nahi mili!"
+            echo "ERROR: settings.gradle.kts not found in repo!"
             ls -la
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Building project in: $PROJECT_DIR"
+          echo "Building ALONEXIS in: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon
 
@@ -52,4 +53,3 @@ jobs:
           name: ALONEXIS-Debug-APK
           path: "**/app/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
-          
