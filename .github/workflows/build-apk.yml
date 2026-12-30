@@ -42,13 +42,13 @@ jobs:
           fi
 
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Building ALONEXIS v5 in: $PROJECT_DIR"
+          echo "Building ALONEXIS v6 in: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ALONEXIS-v5-APK
+          name: ALONEXIS-v6-APK
           path: "**/app/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
