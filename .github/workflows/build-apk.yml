@@ -11,13 +11,13 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: 'Release version tag (e.g. v9.0.0)'
+        description: 'Release version tag (e.g. v9.1.0)'
         type: string
-        default: 'v9.0.0'
+        default: 'v9.1.0'
       release_notes:
         description: 'Changelog shown to users in update popup'
         type: string
-        default: 'PDF editing tools (doodle/highlighter/text + save), multi-PDF windows without duplicates, silky 3-slide photo gallery, Customize Studio with live preview, Creator Profile, and bug fixes.'
+        default: 'ALONEXIS v9.1 — Fixed Kotlin compilation, PDF edit tools, multi-PDF windows, silky photo gallery, Customize Studio with live preview, and Creator Profile.'
 
 permissions:
   contents: write
@@ -43,6 +43,7 @@ jobs:
 
       - name: Prepare Project & Build Debug APK
         run: |
+          set -e
           if [ -z "$(find . -maxdepth 3 -name 'settings.gradle*' -print -quit)" ]; then
             ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' -print -quit)
             if [ -n "$ZIP_FILE" ]; then
@@ -59,17 +60,21 @@ jobs:
           fi
 
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Building ALONEXIS v9 in: $PROJECT_DIR"
+          echo "Building ALONEXIS v9.1 in: $PROJECT_DIR"
           cd "$PROJECT_DIR"
-          gradle assembleDebug --no-daemon
+          gradle assembleDebug --no-daemon --stacktrace
 
           APK_PATH=$(find . -path "*/app/build/outputs/apk/debug/*.apk" -print -quit)
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: Built APK not found!"
+            exit 1
+          fi
           cp "$APK_PATH" "$GITHUB_WORKSPACE/ALONEXIS.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ALONEXIS-v9-APK
+          name: ALONEXIS-v9.1-APK
           path: ALONEXIS.apk
           if-no-files-found: error
 
