@@ -1,4 +1,4 @@
-name: Build ALONEXIS APK
+name: Build & Release ALONEXIS APK
 
 on:
   push:
@@ -6,18 +6,10 @@ on:
     tags: [ "v*" ]
   workflow_dispatch:
     inputs:
-      publish_release:
-        description: 'Publish GitHub Release (notifies existing users to update)'
-        type: boolean
-        default: false
-      release_tag:
-        description: 'Release version tag (e.g. v9.1.0)'
-        type: string
-        default: 'v9.1.0'
       release_notes:
-        description: 'Changelog shown to users in update popup'
+        description: 'Changelog shown to users in the in-app update popup'
         type: string
-        default: 'ALONEXIS v9.1 — Fixed Kotlin compilation, PDF edit tools, multi-PDF windows, silky photo gallery, Customize Studio with live preview, and Creator Profile.'
+        default: 'ALONEXIS v10.0 — Zero-jitter PDF bars, My Vault categories & photo fix, built-in Image Editor, 3-dot photo menu, and expanded Customize Studio.'
 
 permissions:
   contents: write
@@ -42,6 +34,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Prepare Project & Build Debug APK
+        id: build_apk
         run: |
           set -e
           if [ -z "$(find . -maxdepth 3 -name 'settings.gradle*' -print -quit)" ]; then
@@ -60,7 +53,15 @@ jobs:
           fi
 
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Building ALONEXIS v9.1 in: $PROJECT_DIR"
+          echo "Building ALONEXIS in: $PROJECT_DIR"
+
+          VERSION_NAME=$(grep -oE 'versionName\s*=\s*"[^"]+"' "$PROJECT_DIR/app/build.gradle.kts" | head -n1 | cut -d'"' -f2)
+          if [ -z "$VERSION_NAME" ]; then
+            VERSION_NAME="10.0.0"
+          fi
+          echo "tag_name=v$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon --stacktrace
 
@@ -74,15 +75,15 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ALONEXIS-v9.1-APK
+          name: ALONEXIS-v${{ steps.build_apk.outputs.version_name }}-APK
           path: ALONEXIS.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release (Auto-Update Broadcast)
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true'
+      - name: Auto-Publish GitHub Release (Direct In-App Updates)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.event.inputs.release_tag }}
-          name: ALONEXIS ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.event.inputs.release_tag }}
-          body: ${{ github.event.inputs.release_notes || 'New ALONEXIS update available.' }}
+          tag_name: ${{ steps.build_apk.outputs.tag_name }}
+          name: ALONEXIS ${{ steps.build_apk.outputs.tag_name }}
+          body: ${{ github.event.inputs.release_notes || 'New ALONEXIS update available. Download and install directly from inside ALONEXIS.' }}
           files: ALONEXIS.apk
+          make_latest: true
